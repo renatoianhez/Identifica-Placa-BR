@@ -1,0 +1,152 @@
+﻿<Window x:Class="Identifica_Placa_BR.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Identifica Placa BR - Perícia Forense (Vídeo + IA + OCR)" Height="800" Width="1280"
+        WindowState="Maximized">
+
+    <Grid Margin="10">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="3*"/>
+            <!-- Coluna da Esquerda (Mídia) -->
+            <ColumnDefinition Width="380"/>
+            <!-- Coluna da Direita (Painel) -->
+        </Grid.ColumnDefinitions>
+
+        <!-- COLUNA 0: ÁREA DE TRABALHO (VÍDEO E IMAGEM) -->
+        <Border Grid.Column="0" BorderBrush="#444" BorderThickness="1" Background="#2D2D30">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <!-- Imagem/Video -->
+                    <RowDefinition Height="Auto"/>
+                    <!-- Barra de Controle de Vídeo -->
+                </Grid.RowDefinitions>
+
+                <!-- ROW 0: Visualização e Cliques -->
+                <Grid x:Name="GridContainer" Grid.Row="0"
+                      MouseLeftButtonUp="GridContainer_MouseUp"
+                      Background="Transparent">
+
+                    <!-- A Imagem Principal (Exibe foto ou frame do vídeo) -->
+                    <Image x:Name="ImgMain" 
+                           Stretch="Uniform" 
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           RenderOptions.BitmapScalingMode="HighQuality"/>
+
+                    <!-- Camada de Desenho (4 Pontos) -->
+                    <Canvas x:Name="CanvasOverlay" IsHitTestVisible="False">
+                        <!-- Polígono Verde -->
+                        <Polygon x:Name="PolySelection" Stroke="#00FF00" StrokeThickness="2" Fill="#3300FF00" Visibility="Collapsed"/>
+                        <!-- 4 Pontos Vermelhos -->
+                        <Ellipse x:Name="P1" Width="10" Height="10" Fill="Red" Visibility="Collapsed"/>
+                        <Ellipse x:Name="P2" Width="10" Height="10" Fill="Red" Visibility="Collapsed"/>
+                        <Ellipse x:Name="P3" Width="10" Height="10" Fill="Red" Visibility="Collapsed"/>
+                        <Ellipse x:Name="P4" Width="10" Height="10" Fill="Red" Visibility="Collapsed"/>
+                    </Canvas>
+                </Grid>
+
+                <!-- ROW 1: Controles de Vídeo (Inicialmente Invisível) -->
+                <StackPanel x:Name="PanelVideo" Grid.Row="1" Background="#444" Visibility="Collapsed">
+                    <!-- Slider de Tempo -->
+                    <DockPanel Margin="10,5">
+                        <TextBlock Text="Timeline:" Foreground="White" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock x:Name="LblFrameVideo" Text="0000 / 0000" Foreground="White" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                        <Slider x:Name="SldVideo" VerticalAlignment="Center" IsMoveToPointEnabled="True"
+                                ValueChanged="SldVideo_ValueChanged"/>
+                    </DockPanel>
+
+                    <!-- Botões de Playback -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,10">
+                        <!-- AQUI ESTAVA O ERRO: Substituído << por &lt;&lt; -->
+                        <Button Content="&lt;&lt; -1 Frame" Click="BtnPrevFrame_Click" Width="80" Margin="5"/>
+
+                        <Button Content="PLAY / PAUSE" Click="BtnPlay_Click" Width="110" FontWeight="Bold" Margin="5"/>
+
+                        <!-- Substituído >> por &gt;&gt; -->
+                        <Button Content="+1 Frame &gt;&gt;" Click="BtnNextFrame_Click" Width="80" Margin="5"/>
+
+                        <!-- Botão de Captura -->
+                        <Button Content="CAPTURAR FRAME" Click="BtnCapture_Click" 
+                                Background="#D50000" Foreground="White" FontWeight="Bold" 
+                                Width="150" Margin="30,5,5,5"/>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- COLUNA 1: PAINEL DE CONTROLE LATERAL -->
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="10,0,10,0">
+
+                <TextBlock Text="Painel Forense" FontWeight="Bold" FontSize="18" Margin="0,10,0,10" HorizontalAlignment="Center"/>
+
+                <!-- 1. ORIGEM -->
+                <GroupBox Header="1. Origem" Margin="0,0,0,10">
+                    <StackPanel Margin="5">
+                        <Button Content="Carregar IMAGEM" Click="BtnLoad_Click" Height="30" Margin="0,0,0,5"/>
+                        <Button Content="Carregar VÍDEO" Click="BtnLoadVideo_Click" Height="30" Margin="0,0,0,5" Background="#E0F7FA"/>
+                    </StackPanel>
+                </GroupBox>
+
+                <!-- 2. RECORTE (ZOOM) -->
+                <TextBlock Text="2. Recorte (Zoom)" FontWeight="Bold" Margin="0,0,0,5"/>
+                <Border BorderBrush="#FF4444" BorderThickness="2" Height="130" Background="#EEE" Margin="0,0,0,10">
+                    <Image x:Name="ImgCrop" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                </Border>
+
+                <!-- 3. SELEÇÃO DE PONTOS -->
+                <Expander Header="3. Seleção (4 Pontos)" IsExpanded="True" BorderBrush="Gray" BorderThickness="1" Margin="0,0,0,5">
+                    <StackPanel Margin="10">
+                        <TextBlock Text="Clique nos 4 cantos da placa:" FontSize="11" FontWeight="Bold"/>
+                        <TextBlock Text="Ordem: Sup.Esq -> Sup.Dir -> Inf.Dir -> Inf.Esq" FontSize="10" Foreground="Gray" TextWrapping="Wrap" Margin="0,0,0,5"/>
+                        <TextBlock x:Name="LblPontosCount" Text="Pontos: 0/4" Margin="0,5,0,0" Foreground="Blue"/>
+                        <Button Content="Limpar Pontos / Reiniciar" Click="BtnResetPoints_Click" Height="25" Margin="0,10,0,0"/>
+                    </StackPanel>
+                </Expander>
+
+                <!-- 4. FILTROS E IA -->
+                <Expander Header="4. Filtros e Morfologia" IsExpanded="True" BorderBrush="Gray" BorderThickness="1" Margin="0,0,0,5">
+                    <StackPanel Margin="10">
+                        <!-- IA -->
+                        <TextBlock Text="Inteligência Artificial (Upscaling):" FontSize="11" Margin="0,0,0,5"/>
+                        <CheckBox x:Name="ChkSuperRes" Content="Ativar Super-Resolução (4x)" 
+                                  Checked="ChkSuperRes_Changed" Unchecked="ChkSuperRes_Changed"
+                                  Foreground="Blue" FontWeight="Bold"/>
+                        <TextBlock Text="Processamento lento (~2s)." FontSize="9" Foreground="Gray" Margin="0,0,0,10"/>
+                        <Separator Margin="0,5,0,10"/>
+
+                        <!-- Nitidez -->
+                        <TextBlock Text="Nitidez (Sharpen):" FontSize="11"/>
+                        <Slider x:Name="SldSharpen" Minimum="0" Maximum="10" Value="0" ValueChanged="ParametrosChanged"/>
+
+                        <!-- Morfologia -->
+                        <TextBlock Text="Espessura da Fonte:" FontSize="11" Margin="0,10,0,0"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <RadioButton x:Name="RbNormal" Content="Normal" IsChecked="True" GroupName="Morph" Checked="ParametrosChanged" Margin="0,0,10,0"/>
+                            <RadioButton x:Name="RbDilate" Content="+ Grossa" GroupName="Morph" Checked="ParametrosChanged" Margin="0,0,10,0"/>
+                            <RadioButton x:Name="RbErode" Content="- Fina" GroupName="Morph" Checked="ParametrosChanged"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Expander>
+
+                <!-- 5. BINARIZAÇÃO -->
+                <Expander Header="5. Binarização (P&amp;B)" IsExpanded="True" BorderBrush="Gray" BorderThickness="1" Margin="0,0,0,5">
+                    <StackPanel Margin="10">
+                        <TextBlock Text="Limiar (Threshold):" FontSize="11"/>
+                        <Slider x:Name="SldThreshold" Minimum="0" Maximum="255" Value="127" 
+                                TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ParametrosChanged"/>
+                        <CheckBox x:Name="ChkInverter" Content="Inverter Cores" Margin="0,10,0,0" 
+                                  Checked="ParametrosChanged" Unchecked="ParametrosChanged"/>
+                    </StackPanel>
+                </Expander>
+
+                <!-- 6. OCR -->
+                <Button Content="LER PLACA (OCR)" Click="BtnOCR_Click" Height="40" Margin="0,10,0,0" Background="#DDDDFF" FontWeight="Bold"/>
+
+                <TextBlock Text="Resultado:" FontWeight="Bold" Margin="0,10,0,0"/>
+                <TextBox x:Name="TxtPlacaLida" FontSize="22" FontWeight="Bold" HorizontalContentAlignment="Center" IsReadOnly="True" Background="#EFE"/>
+                <TextBlock x:Name="LblStatusPlaca" Text="---" Foreground="Gray" TextWrapping="Wrap" Margin="0,5,0,20"/>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Window>
